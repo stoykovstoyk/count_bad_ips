@@ -121,7 +121,7 @@ else
         printf "%-20s %s\n" "--------------------" "---------"
         for ip in "${!ADD_COUNT[@]}"; do
             printf "%-20s %d\n" "$ip" "${ADD_COUNT[$ip]}"
-        done | sort -t'.' -k1,1n -k2,2n -k3,3n -k4,4n
+        done | sort -k2,2rn -k1,1
     } > "$RESULTS_FILE"
 fi
 
