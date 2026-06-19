@@ -17,6 +17,7 @@ Options:
   -o, --output MODE   Output mode:
                         count  - total unique IPs only (default)
                         detail - IP addresses with addition counts
+  -r, --results PATH  Results output file (default: results.txt)
   -h, --help          Show this help message
 
 Examples:
@@ -24,6 +25,7 @@ Examples:
   $SCRIPT_NAME -s 2026-04-01 -e 2026-06-19
   $SCRIPT_NAME -s 2026-05-01 -e 2026-05-31 -o detail
   $SCRIPT_NAME -f blacklist_manual.txt -o detail
+  $SCRIPT_NAME -r my_results.txt -o detail
 EOF
     exit 0
 }
@@ -32,6 +34,7 @@ START_DATE="2026-04-01"
 END_DATE="2026-06-19"
 BLACKLIST_FILE="blacklist.txt"
 OUTPUT_MODE="count"
+RESULTS_FILE="results.txt"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -39,6 +42,7 @@ while [[ $# -gt 0 ]]; do
         -e|--end) END_DATE="$2"; shift 2 ;;
         -f|--file) BLACKLIST_FILE="$2"; shift 2 ;;
         -o|--output) OUTPUT_MODE="$2"; shift 2 ;;
+        -r|--results) RESULTS_FILE="$2"; shift 2 ;;
         -h|--help) usage ;;
         *) echo "Unknown option: $1" >&2; usage ;;
     esac
@@ -102,21 +106,23 @@ done < <(git log -p --reverse \
     -- "$BLACKLIST_FILE")
 
 UNIQUE_COUNT=${#ALL_IPS[@]}
-echo "" >&2
 
-# ---- Phase 3: Output ----
+# ---- Phase 3: Write results file ----
 if [[ "$OUTPUT_MODE" == "count" ]]; then
-    echo "$UNIQUE_COUNT"
+    echo "$UNIQUE_COUNT" > "$RESULTS_FILE"
 else
     if [[ ${#ADD_COUNT[@]} -eq 0 ]]; then
-        echo "No IP addition events found in this period."
+        echo "No IP addition events found in this period." > "$RESULTS_FILE"
         exit 0
     fi
 
-    printf "%-20s %s\n" "IP" "Additions"
-    printf "%-20s %s\n" "--------------------" "---------"
-
-    for ip in "${!ADD_COUNT[@]}"; do
-        printf "%-20s %d\n" "$ip" "${ADD_COUNT[$ip]}"
-    done | sort -t'.' -k1,1n -k2,2n -k3,3n -k4,4n
+    {
+        printf "%-20s %s\n" "IP" "Additions"
+        printf "%-20s %s\n" "--------------------" "---------"
+        for ip in "${!ADD_COUNT[@]}"; do
+            printf "%-20s %d\n" "$ip" "${ADD_COUNT[$ip]}"
+        done | sort -t'.' -k1,1n -k2,2n -k3,3n -k4,4n
+    } > "$RESULTS_FILE"
 fi
+
+echo "  Results written to $RESULTS_FILE" >&2

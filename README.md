@@ -33,23 +33,26 @@ bash --version | head -1
 | `-e, --end DATE`       | End date (YYYY-MM-DD)                          | `2026-06-19`     |
 | `-f, --file PATH`      | Blacklist file to analyze                      | `blacklist.txt`  |
 | `-o, --output MODE`    | Output mode: `count` or `detail`               | `count`          |
+| `-r, --results PATH`   | Results output file                            | `results.txt`    |
 | `-h, --help`           | Show help message                              |                  |
 
 ### Output Modes
 
-**`count`** — prints a single integer: the total unique IP addresses that
-appeared in the blacklist file at any point during the date range.
+**`count`** — writes a single integer to the results file: the total unique
+IP addresses that appeared in the blacklist at any point during the range.
 
 ```sh
 $ ./count_ips.sh
+$ cat results.txt
 13586
 ```
 
-**`detail`** — prints a table of every IP and how many separate addition
+**`detail`** — writes a table of every IP and how many separate addition
 events occurred.
 
 ```sh
 $ ./count_ips.sh -o detail
+$ cat results.txt
 IP                   Additions
 -------------------- ---------
 1.2.3.4              5
@@ -81,11 +84,15 @@ blocked when the period began.
 # Analyze a custom file in a subdirectory
 ./count_ips.sh -s 2026-01-01 -e 2026-06-30 -f logs/banned_ips.txt
 
-# Save results to a file (progress messages go to stderr)
-./count_ips.sh -o count > unique_count.txt
+# Write results to a custom file
+./count_ips.sh -r unique_ips.txt
+
+# Use a custom output file with detail mode
+./count_ips.sh -o detail -r detailed_report.txt
 
 # Suppress progress messages
-./count_ips.sh -o detail > ips.txt 2>/dev/null
+./count_ips.sh -o detail 2>/dev/null
+cat results.txt
 ```
 
 ## How It Works
@@ -110,7 +117,7 @@ blocked when the period began.
 │  5. Accumulate all unique IPs and per-IP addition counts         │
 │     using bash associative arrays.                               │
 │                                                                  │
-│  6. Output the result in the selected mode.                      │
+│  6. Write the result to the output file in the selected mode.     │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -130,7 +137,7 @@ This ensures every commit on the boundary dates is included.
 
 | Case                          | Behavior                                               |
 |-------------------------------|--------------------------------------------------------|
-| No commits in date range      | Prints error message, exits 1                          |
+| No commits in date range      | Prints error to stderr, exits 1                        |
 | File doesn't exist in parent  | Starts with empty state (all IPs count as new)         |
 | Root commit (no parent)       | Starts with empty state                                |
 | IPs with port suffixes        | Only the IP portion is matched (`grep -oE`)            |
